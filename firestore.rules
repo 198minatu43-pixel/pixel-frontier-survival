@@ -1,0 +1,344 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function roomExists(roomCode) {
+      return exists(/databases/$(database)/documents/rooms/$(roomCode));
+    }
+
+    function isRoomMember(roomCode) {
+      return roomExists(roomCode) &&
+        exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.auth.uid));
+    }
+
+    // 3. Entity Validators (Zero-Trust Validation Blueprints)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidRoom(data, roomCode) {
+      return data.keys().hasAll([
+          'code', 'hostUid', 'hostName', 'isPublic', 'difficulty',
+          'day', 'timeOfDay', 'dailyHotItem', 'playerCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'hostUid', 'hostName', 'isPublic', 'difficulty',
+          'day', 'timeOfDay', 'dailyHotItem', 'playerCount', 'seed', 'weather', 'mode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code == roomCode && isValidRoomCode(data.code) &&
+        data.hostUid is string && isValidId(data.hostUid) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 24 &&
+        data.isPublic is bool &&
+        data.difficulty in ['cozy', 'survival', 'hardcore'] &&
+        data.day is number && data.day >= 1 && data.day <= 99999 &&
+        data.timeOfDay is number && data.timeOfDay >= 0 && data.timeOfDay <= 1 &&
+        data.dailyHotItem is string && data.dailyHotItem.size() >= 1 && data.dailyHotItem.size() <= 40 &&
+        data.playerCount is number && data.playerCount >= 0 && data.playerCount <= 32 &&
+        (!('seed' in data) || (data.seed is number && data.seed >= 0 && data.seed <= 999999999)) &&
+        (!('weather' in data) || data.weather in ['clear', 'rain']) &&
+        (!('mode' in data) || data.mode in ['survival', 'creative']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidRoomPlayer(data, playerId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'homeSlot', 'scarfColor', 'x', 'y', 'dir',
+          'isMoving', 'swordTier', 'buffTimer', 'sceneMode', 'online', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'name', 'homeSlot', 'scarfColor', 'x', 'y', 'z', 'yaw',
+          'skinId', 'ridingCartId', 'dir',
+          'isMoving', 'actionTool', 'swordTier', 'buffTimer', 'sceneMode', 'online', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == playerId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 24 &&
+        data.homeSlot is number && data.homeSlot >= 0 && data.homeSlot <= 15 &&
+        data.scarfColor is string && data.scarfColor.size() >= 4 && data.scarfColor.size() <= 16 &&
+        data.x is number && data.x >= -50000 && data.x <= 50000 &&
+        data.y is number && data.y >= -64 && data.y <= 5000 &&
+        (!('z' in data) || (data.z is number && data.z >= -50000 && data.z <= 50000)) &&
+        (!('yaw' in data) || (data.yaw is number && data.yaw >= -100 && data.yaw <= 100)) &&
+        (!('skinId' in data) || data.skinId in ['ranger', 'farmer', 'explorer', 'knight', 'druid', 'engineer']) &&
+        (!('ridingCartId' in data) || data.ridingCartId == null || (data.ridingCartId is string && data.ridingCartId.size() <= 64)) &&
+        data.dir in ['down', 'up', 'left', 'right'] &&
+        data.isMoving is bool &&
+        (!('actionTool' in data) || data.actionTool == null || (data.actionTool is string && data.actionTool.size() <= 24)) &&
+        data.swordTier is number && data.swordTier >= 1 && data.swordTier <= 5 &&
+        data.buffTimer is number && data.buffTimer >= 0 && data.buffTimer <= 120 &&
+        data.sceneMode in ['overworld', 'house_interior', 'shop_interior'] &&
+        data.online is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidRoomBlockEdit(data, editId) {
+      return data.keys().hasAll(['id', 'x', 'y', 'z', 'blockId', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'x', 'y', 'z', 'blockId', 'updatedBy', 'updatedAt']) &&
+        data.id is string && data.id == editId && isValidId(data.id) &&
+        data.x is number && data.x >= -50000 && data.x <= 50000 &&
+        data.y is number && data.y >= -64 && data.y <= 256 &&
+        data.z is number && data.z >= -50000 && data.z <= 50000 &&
+        data.blockId is number && data.blockId >= 0 && data.blockId <= 255 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomMinecart(data, cartId) {
+      return data.keys().hasAll(['id', 'x', 'y', 'z', 'vx', 'vz', 'yaw', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'x', 'y', 'z', 'vx', 'vz', 'yaw', 'riderUid', 'updatedBy', 'updatedAt']) &&
+        data.id is string && data.id == cartId && isValidId(data.id) &&
+        data.x is number && data.x >= -50000 && data.x <= 50000 &&
+        data.y is number && data.y >= -64 && data.y <= 256 &&
+        data.z is number && data.z >= -50000 && data.z <= 50000 &&
+        data.vx is number && data.vx >= -100 && data.vx <= 100 &&
+        data.vz is number && data.vz >= -100 && data.vz <= 100 &&
+        data.yaw is number && data.yaw >= -100 && data.yaw <= 100 &&
+        (!('riderUid' in data) || data.riderUid == null || (data.riderUid is string && data.riderUid.size() <= 128)) &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomPlot(data) {
+      return data.keys().hasAll(['tx', 'ty', 'tilled', 'watered', 'cropId', 'growth', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['tx', 'ty', 'tilled', 'watered', 'cropId', 'growth', 'updatedBy', 'updatedAt']) &&
+        data.tx is number && data.tx >= 0 && data.tx <= 200 &&
+        data.ty is number && data.ty >= 0 && data.ty <= 200 &&
+        data.tilled is bool &&
+        data.watered is bool &&
+        (data.cropId == null || (data.cropId is string && data.cropId.size() >= 1 && data.cropId.size() <= 32)) &&
+        data.growth is number && data.growth >= 0 && data.growth <= 1 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomDefense(data, defenseId) {
+      return data.keys().hasAll(['id', 'type', 'tx', 'ty', 'x', 'y', 'hp', 'maxHp', 'placedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'type', 'tx', 'ty', 'x', 'y', 'hp', 'maxHp', 'placedBy', 'updatedAt']) &&
+        data.id is string && data.id == defenseId && isValidId(data.id) &&
+        data.type in ['fence', 'lantern', 'tower', 'wood_wall', 'stone_wall', 'wood_floor', 'torch'] &&
+        data.tx is number && data.tx >= 0 && data.tx <= 200 &&
+        data.ty is number && data.ty >= 0 && data.ty <= 200 &&
+        data.x is number && data.x >= 0 && data.x <= 5000 &&
+        data.y is number && data.y >= 0 && data.y <= 5000 &&
+        data.hp is number && data.hp >= 0 && data.hp <= 5000 &&
+        data.maxHp is number && data.maxHp >= 1 && data.maxHp <= 5000 &&
+        data.placedBy is string && data.placedBy == request.auth.uid && isValidId(data.placedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomResource(data, resourceId) {
+      return data.keys().hasAll(['id', 'hp', 'respawnUntilMs', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'hp', 'respawnUntilMs', 'updatedBy', 'updatedAt']) &&
+        data.id is string && data.id == resourceId && isValidId(data.id) &&
+        data.hp is number && data.hp >= 0 && data.hp <= 100 &&
+        data.respawnUntilMs is number && data.respawnUntilMs >= 0 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomAnimal(data, animalId) {
+      return data.keys().hasAll(['id', 'type', 'name', 'x', 'y', 'hunger', 'produceProgress', 'hasProduce', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'type', 'name', 'x', 'y', 'hunger', 'produceProgress', 'hasProduce', 'updatedBy', 'updatedAt']) &&
+        data.id is string && data.id == animalId && isValidId(data.id) &&
+        data.type in ['cow', 'goat', 'hen'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 24 &&
+        data.x is number && data.x >= 0 && data.x <= 5000 &&
+        data.y is number && data.y >= 0 && data.y <= 5000 &&
+        data.hunger is number && data.hunger >= 0 && data.hunger <= 100 &&
+        data.produceProgress is number && data.produceProgress >= 0 && data.produceProgress <= 1 &&
+        data.hasProduce is bool &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRoomChat(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'text', 'system', 'createdAt']) &&
+        data.keys().hasOnly(['senderUid', 'senderName', 'text', 'system', 'createdAt']) &&
+        data.senderUid is string && data.senderUid == request.auth.uid && isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 24 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 140 &&
+        data.system is bool &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidVoiceReport(data, roomCode, reportId) {
+      return data.keys().hasAll(['id', 'roomCode', 'reportedUid', 'reportedName', 'reporterUid', 'reason', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'roomCode', 'reportedUid', 'reportedName', 'reporterUid', 'reason', 'createdAt']) &&
+        data.id is string && data.id == reportId && isValidId(data.id) &&
+        data.roomCode is string && data.roomCode == roomCode && isValidRoomCode(data.roomCode) &&
+        data.reportedUid is string && isValidId(data.reportedUid) && data.reportedUid != request.auth.uid &&
+        data.reportedName is string && data.reportedName.size() >= 1 && data.reportedName.size() <= 24 &&
+        data.reporterUid is string && data.reporterUid == request.auth.uid && isValidId(data.reporterUid) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 160 &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // 4. Collection Rules
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /rooms/{roomCode} {
+      allow get: if isVerified() && isValidRoomCode(roomCode);
+      allow list: if isVerified() && existing().isPublic == true;
+
+      allow create: if isVerified() && isValidRoomCode(roomCode) &&
+        isValidRoom(incoming(), roomCode) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isVerified() && isValidRoomCode(roomCode) &&
+        isValidRoom(incoming(), roomCode) &&
+        incoming().code == existing().code &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt && (
+          (
+            existing().hostUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['day', 'timeOfDay', 'dailyHotItem', 'playerCount', 'isPublic', 'weather', 'updatedAt'])
+          ) || (
+            isRoomMember(roomCode) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidRoomCode(roomCode) && existing().hostUid == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && roomExists(roomCode);
+
+        allow create: if isVerified() && isValidRoomCode(roomCode) && isValidId(playerId) &&
+          playerId == request.auth.uid && roomExists(roomCode) &&
+          isValidRoomPlayer(incoming(), playerId);
+
+        allow update: if isVerified() && isValidRoomCode(roomCode) && isValidId(playerId) &&
+          playerId == request.auth.uid && roomExists(roomCode) &&
+          isValidRoomPlayer(incoming(), playerId) &&
+          incoming().uid == existing().uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'homeSlot', 'scarfColor', 'x', 'y', 'z', 'yaw',
+            'skinId', 'ridingCartId', 'dir', 'isMoving',
+            'actionTool', 'swordTier', 'buffTimer', 'sceneMode', 'online', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() && isValidRoomCode(roomCode) && isValidId(playerId) &&
+          playerId == request.auth.uid;
+      }
+
+      match /blockEdits/{editId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create: if isVerified() && isValidRoomCode(roomCode) && isValidId(editId) &&
+          isRoomMember(roomCode) && isValidRoomBlockEdit(incoming(), editId);
+        allow update: if isVerified() && isValidRoomCode(roomCode) && isValidId(editId) &&
+          isRoomMember(roomCode) && isValidRoomBlockEdit(incoming(), editId) &&
+          incoming().id == existing().id &&
+          incoming().x == existing().x &&
+          incoming().y == existing().y &&
+          incoming().z == existing().z &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['blockId', 'updatedBy', 'updatedAt']);
+      }
+
+      match /minecarts/{cartId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create: if isVerified() && isValidRoomCode(roomCode) && isValidId(cartId) &&
+          isRoomMember(roomCode) && isValidRoomMinecart(incoming(), cartId);
+        allow update: if isVerified() && isValidRoomCode(roomCode) && isValidId(cartId) &&
+          isRoomMember(roomCode) && isValidRoomMinecart(incoming(), cartId) &&
+          incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['x', 'y', 'z', 'vx', 'vz', 'yaw', 'riderUid', 'updatedBy', 'updatedAt']);
+      }
+
+      match /plots/{plotKey} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create, update: if isVerified() && isValidRoomCode(roomCode) && isValidId(plotKey) &&
+          isRoomMember(roomCode) && isValidRoomPlot(incoming());
+        allow delete: if isVerified() && isValidRoomCode(roomCode) && isValidId(plotKey) &&
+          isRoomMember(roomCode);
+      }
+
+      match /defenses/{defenseId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create, update: if isVerified() && isValidRoomCode(roomCode) && isValidId(defenseId) &&
+          isRoomMember(roomCode) && isValidRoomDefense(incoming(), defenseId);
+        allow delete: if isVerified() && isValidRoomCode(roomCode) && isValidId(defenseId) &&
+          isRoomMember(roomCode);
+      }
+
+      match /resources/{resourceId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create, update: if isVerified() && isValidRoomCode(roomCode) && isValidId(resourceId) &&
+          isRoomMember(roomCode) && isValidRoomResource(incoming(), resourceId);
+      }
+
+      match /animals/{animalId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create, update: if isVerified() && isValidRoomCode(roomCode) && isValidId(animalId) &&
+          isRoomMember(roomCode) && isValidRoomAnimal(incoming(), animalId);
+      }
+
+      match /chat/{messageId} {
+        allow get, list: if isVerified() && isValidRoomCode(roomCode) && isRoomMember(roomCode);
+        allow create: if isVerified() && isValidRoomCode(roomCode) && isValidId(messageId) &&
+          isRoomMember(roomCode) && isValidRoomChat(incoming());
+      }
+
+      match /voiceReports/{reportId} {
+        allow get: if isVerified() && isValidRoomCode(roomCode) && isValidId(reportId) &&
+          (existing().reporterUid == request.auth.uid || get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid);
+        allow list: if isVerified() && isValidRoomCode(roomCode) &&
+          (existing().reporterUid == request.auth.uid || get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid);
+        allow create: if isVerified() && isValidRoomCode(roomCode) && isValidId(reportId) &&
+          isValidVoiceReport(incoming(), roomCode, reportId) && isRoomMember(roomCode);
+      }
+    }
+  }
+}

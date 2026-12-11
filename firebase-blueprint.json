@@ -1,0 +1,353 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player profile and personal preferences stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Persistent open-world multiplayer room identified by a unique 6-character code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["cozy", "survival", "hardcore"]
+        },
+        "day": {
+          "type": "number"
+        },
+        "timeOfDay": {
+          "type": "number"
+        },
+        "dailyHotItem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "playerCount": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "number"
+        },
+        "weather": {
+          "type": "string",
+          "enum": ["clear", "rain"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["survival", "creative"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "hostUid",
+        "hostName",
+        "isPublic",
+        "difficulty",
+        "day",
+        "timeOfDay",
+        "dailyHotItem",
+        "playerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Player state and assigned side-by-side home slot within a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "homeSlot": {
+          "type": "number"
+        },
+        "scarfColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "yaw": { "type": "number" },
+        "skinId": {
+          "type": "string",
+          "enum": ["ranger", "farmer", "explorer", "knight", "druid", "engineer"]
+        },
+        "ridingCartId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dir": {
+          "type": "string",
+          "enum": ["down", "up", "left", "right"]
+        },
+        "isMoving": { "type": "boolean" },
+        "actionTool": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "swordTier": { "type": "number" },
+        "buffTimer": { "type": "number" },
+        "sceneMode": {
+          "type": "string",
+          "enum": ["overworld", "house_interior", "shop_interior"]
+        },
+        "online": { "type": "boolean" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "homeSlot",
+        "scarfColor",
+        "x",
+        "y",
+        "dir",
+        "isMoving",
+        "swordTier",
+        "buffTimer",
+        "sceneMode",
+        "online",
+        "updatedAt"
+      ]
+    },
+    "RoomBlockEdit": {
+      "title": "RoomBlockEdit",
+      "description": "Shared 3D voxel block edit inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "blockId": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "x", "y", "z", "blockId", "updatedBy", "updatedAt"]
+    },
+    "RoomMinecart": {
+      "title": "RoomMinecart",
+      "description": "Shared 3D minecart entity on village or player-built railways.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "vx": { "type": "number" },
+        "vz": { "type": "number" },
+        "yaw": { "type": "number" },
+        "riderUid": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "x", "y", "z", "vx", "vz", "yaw", "updatedBy", "updatedAt"]
+    },
+    "RoomPlot": {
+      "title": "RoomPlot",
+      "description": "Shared farm plot state inside a multiplayer world.",
+      "type": "object",
+      "properties": {
+        "tx": { "type": "number" },
+        "ty": { "type": "number" },
+        "tilled": { "type": "boolean" },
+        "watered": { "type": "boolean" },
+        "cropId": { "type": "string", "maxLength": 32 },
+        "growth": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tx", "ty", "tilled", "watered", "cropId", "growth", "updatedBy", "updatedAt"]
+    },
+    "RoomDefense": {
+      "title": "RoomDefense",
+      "description": "Shared player-built wall, floor, torch, lantern, or tower block.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["fence", "lantern", "tower", "wood_wall", "stone_wall", "wood_floor", "torch"] },
+        "tx": { "type": "number" },
+        "ty": { "type": "number" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "hp": { "type": "number" },
+        "maxHp": { "type": "number" },
+        "placedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "tx", "ty", "x", "y", "hp", "maxHp", "placedBy", "updatedAt"]
+    },
+    "RoomResource": {
+      "title": "RoomResource",
+      "description": "Depleted or respawning world tree, ore, crystal, or chest.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hp": { "type": "number" },
+        "respawnUntilMs": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "hp", "respawnUntilMs", "updatedBy", "updatedAt"]
+    },
+    "RoomAnimal": {
+      "title": "RoomAnimal",
+      "description": "Shared pasture animal state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["cow", "goat", "hen"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "hunger": { "type": "number" },
+        "produceProgress": { "type": "number" },
+        "hasProduce": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "name", "x", "y", "hunger", "produceProgress", "hasProduce", "updatedBy", "updatedAt"]
+    },
+    "RoomChatMessage": {
+      "title": "RoomChatMessage",
+      "description": "Multiplayer room chat message.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "system": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "system", "createdAt"]
+    },
+    "VoiceReport": {
+      "title": "VoiceReport",
+      "description": "Player safety report submitted during multiplayer voice chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[A-Z0-9]{6}$" },
+        "reportedUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportedName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomCode", "reportedUid", "reportedName", "reporterUid", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Shared multiplayer open-world room metadata."
+    },
+    "/rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Player state and side-by-side home slot inside a room."
+    },
+    "/rooms/{roomCode}/blockEdits/{editId}": {
+      "schema": { "$ref": "#/entities/RoomBlockEdit" },
+      "description": "Shared 3D voxel block edits in a multiplayer room."
+    },
+    "/rooms/{roomCode}/minecarts/{cartId}": {
+      "schema": { "$ref": "#/entities/RoomMinecart" },
+      "description": "Shared 3D minecart state inside a multiplayer room."
+    },
+    "/rooms/{roomCode}/plots/{plotKey}": {
+      "schema": { "$ref": "#/entities/RoomPlot" },
+      "description": "Shared farm plot states."
+    },
+    "/rooms/{roomCode}/defenses/{defenseId}": {
+      "schema": { "$ref": "#/entities/RoomDefense" },
+      "description": "Shared player-built blocks and towers."
+    },
+    "/rooms/{roomCode}/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/RoomResource" },
+      "description": "Shared tree, ore, and chest depletion states."
+    },
+    "/rooms/{roomCode}/animals/{animalId}": {
+      "schema": { "$ref": "#/entities/RoomAnimal" },
+      "description": "Shared livestock state."
+    },
+    "/rooms/{roomCode}/chat/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomChatMessage" },
+      "description": "Room chat messages."
+    },
+    "/rooms/{roomCode}/voiceReports/{reportId}": {
+      "schema": { "$ref": "#/entities/VoiceReport" },
+      "description": "Safety reports submitted for multiplayer voice chat participants."
+    }
+  }
+}

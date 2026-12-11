@@ -1,0 +1,6 @@
+{
+  "name": "Verdant Bastion",
+  "description": "A 2D pixel-art survival adventure farm village game by Sushil Dev. Grow rare crops, raise and feed cattle, trade at the market, and defend your homestead from encroaching monsters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

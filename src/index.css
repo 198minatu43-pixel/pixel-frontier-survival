@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-pixel: 'Silkscreen', monospace;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html, body, #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Custom sleek scrollbar for modals */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 20, 25, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(196, 164, 108, 0.4);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(196, 164, 108, 0.7);
+}
+
+@keyframes menuTitleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.menu-title-float {
+  animation: menuTitleFloat 3.8s ease-in-out infinite;
+}
+
+.pixel-outline-gold {
+  text-shadow:
+    -3px -3px 0 #2b1810,
+     3px -3px 0 #2b1810,
+    -3px  3px 0 #2b1810,
+     3px  3px 0 #2b1810,
+     0px -3px 0 #2b1810,
+     0px  3px 0 #2b1810,
+    -3px  0px 0 #2b1810,
+     3px  0px 0 #2b1810,
+     0px  6px 0 #180c07;
+}
+
+.pixel-outline-title {
+  text-shadow:
+    -2px -2px 0 #1c1008,
+     2px -2px 0 #1c1008,
+    -2px  2px 0 #1c1008,
+     2px  2px 0 #1c1008,
+     0px -2px 0 #1c1008,
+     0px  2px 0 #1c1008,
+    -2px  0px 0 #1c1008,
+     2px  0px 0 #1c1008,
+     0px  5px 0 #140a05;
+}
+
+.stone-title-3d {
+  color: #f3ece1;
+  text-shadow:
+    -2px -2px 0 #2f241f,
+     2px -2px 0 #2f241f,
+    -2px  2px 0 #2f241f,
+     2px  2px 0 #2f241f,
+     0px -2px 0 #2f241f,
+    -3px  0px 0 #2f241f,
+     3px  0px 0 #2f241f,
+     0px  3px 0 #5b4b43,
+     0px  5px 0 #3c2f29,
+     0px  7px 0 #1b130f,
+     0px 10px 16px rgba(0, 0, 0, 0.55);
+}
+
+.verdant-banner-text {
+  color: #84f536;
+  text-shadow:
+    -2px -2px 0 #143608,
+     2px -2px 0 #143608,
+    -2px  2px 0 #143608,
+     2px  2px 0 #143608,
+     0px -2px 0 #143608,
+    -2px  0px 0 #143608,
+     2px  0px 0 #143608,
+     0px  3px 0 #0d2405,
+     0px  4px 8px rgba(0, 0, 0, 0.6);
+}
+
+.pixel-btn-shadow {
+  text-shadow: 0 2px 0 rgba(10, 15, 28, 0.85);
+}
+
+.voxel-bevel-btn {
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-title-float {
+    animation: none;
+  }
+}
